@@ -1,3 +1,5 @@
 *.o
 *.a
 tests/test_libft
+*.dSYM/
+/.bonus-built

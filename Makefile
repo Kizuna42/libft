@@ -80,15 +80,23 @@ all: $(NAME)
 $(NAME): $(OBJS)
 	ar rcs $(NAME) $(OBJS)
 
-bonus: $(OBJS) $(BONUS_OBJS)
-	ar rcs $(NAME) $(OBJS) $(BONUS_OBJS)
+bonus: .bonus-built
+
+.bonus-built: $(NAME) $(BONUS_OBJS)
+	ar rcs $(NAME) $(BONUS_OBJS)
+	touch $@
+
+test:
+	$(MAKE) -C tests test
 
 clean:
-	rm -f $(OBJS) $(BONUS_OBJS)
+	@if test -f tests/Makefile; then $(MAKE) -C tests clean; fi
+	rm -f $(OBJS) $(BONUS_OBJS) .bonus-built
 
 fclean: clean
 	rm -f $(NAME)
 
-re: fclean all
+re: fclean
+	$(MAKE) all
 
-.PHONY: all clean fclean re bonus
+.PHONY: all clean fclean re bonus test

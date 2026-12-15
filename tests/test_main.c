@@ -6,8 +6,9 @@
 #include <string.h>
 
 static int	g_fail = 0;
+static int	g_checks = 0;
 
-#define CHECK(cond) do { if (!(cond)) { g_fail++; \
+#define CHECK(cond) do { g_checks++; if (!(cond)) { g_fail++; \
 	fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
 
 static int	sign(int x)
@@ -129,6 +130,8 @@ static void	test_bounded_reads(void)
 	CHECK(ft_strncmp(h, "hello", 5) == 0);
 	CHECK(ft_memchr(h, 'z', 5) == NULL);
 	CHECK(ft_memcmp(h, "hello", 5) == 0);
+	CHECK(ft_strlcat(h, "!", 5) == 6);
+	CHECK(memcmp(h, "hello", 5) == 0);
 	free(h);
 }
 
@@ -158,6 +161,9 @@ static void	test_str_alloc(void)
 	CHECK(p && strcmp(p, "") == 0);
 	free(p);
 	p = ft_substr("hello", 2, 100);
+	CHECK(p && strcmp(p, "llo") == 0);
+	free(p);
+	p = ft_substr("hello", 2, SIZE_MAX);
 	CHECK(p && strcmp(p, "llo") == 0);
 	free(p);
 	p = ft_strjoin("foo", "bar");
@@ -289,6 +295,6 @@ int	main(void)
 		fprintf(stderr, "%d check(s) failed\n", g_fail);
 		return (1);
 	}
-	printf("All tests passed\n");
+	printf("All %d checks passed\n", g_checks);
 	return (0);
 }
