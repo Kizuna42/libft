@@ -237,6 +237,37 @@ static void	test_put(void)
 
 #ifdef TEST_BONUS
 
+static int	g_fail_node = -1;
+static int	g_live = 0;
+
+/* malloc used by ft_lstnew (see Makefile): fails once, after g_fail_node
+** successful calls. A negative g_fail_node never fails. */
+void	*test_malloc(size_t size);
+
+void	*test_malloc(size_t size)
+{
+	if (g_fail_node >= 0 && g_fail_node-- == 0)
+		return (NULL);
+	return (malloc(size));
+}
+
+static void	*dup_counted(void *p)
+{
+	char	*s;
+
+	s = ft_strdup(p);
+	if (s)
+		g_live++;
+	return (s);
+}
+
+static void	del_counted(void *p)
+{
+	if (p)
+		g_live--;
+	free(p);
+}
+
 static void	del_content(void *p)
 {
 	free(p);
@@ -275,6 +306,34 @@ static void	test_lst(void)
 	ft_lstclear(&lst, del_content);
 	CHECK(lst == NULL);
 }
+
+/* Every object returned by f must reach del when a node allocation fails. */
+static void	test_lstmap_alloc_failure(void)
+{
+	t_list	*lst;
+	t_list	*mapped;
+
+	lst = NULL;
+	ft_lstadd_back(&lst, ft_lstnew("a"));
+	ft_lstadd_back(&lst, ft_lstnew("b"));
+	ft_lstadd_back(&lst, ft_lstnew("c"));
+	CHECK(ft_lstsize(lst) == 3);
+	for (int i = 0; i < 3; i++)
+	{
+		g_live = 0;
+		g_fail_node = i;
+		mapped = ft_lstmap(lst, dup_counted, del_counted);
+		CHECK(g_fail_node == -1);
+		CHECK(mapped == NULL);
+		CHECK(g_live == 0);
+	}
+	while (lst)
+	{
+		mapped = lst->next;
+		free(lst);
+		lst = mapped;
+	}
+}
 #endif
 
 int	main(void)
@@ -289,6 +348,7 @@ int	main(void)
 	test_put();
 #ifdef TEST_BONUS
 	test_lst();
+	test_lstmap_alloc_failure();
 #endif
 	if (g_fail)
 	{
